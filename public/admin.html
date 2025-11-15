@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>더불어숲 관리</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; background: url('/image/background.png') no-repeat center/cover; }
+    .wrap { max-width: 980px; margin: 4vh auto; background: #fff; padding: 24px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.07); }
+    h1 { font-size: 20px; margin: 0 0 16px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+    .toolbar input { padding: 10px 12px; border: 1px solid #e1e4ea; border-radius: 10px; min-width: 240px; }
+    .toolbar button, .toolbar a {
+      padding: 10px 12px; border: 0; border-radius: 10px; background: #580c0d; color: #fff; text-decoration: none; cursor: pointer;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border-bottom: 1px solid #eef1f6; padding: 10px; text-align: left; font-size: 14px; }
+    th { background: #f9fafb; }
+    .section { margin-top: 28px; }
+    .muted { color: #6b7280; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>더불어숲 관리</h1>
+
+    <div class="toolbar">
+      <input id="q" placeholder="학번 또는 이름 검색" />
+      <button id="btnSearch">검색</button>
+      <button id="btnReload">새로고침</button>
+      <a href="/download">CSV 내려받기</a>
+      <a href="/index.html" style="background:#4b5563;">입·퇴실 화면</a>
+    </div>
+
+    <div class="section">
+      <h2>현재 입실 중</h2>
+      <div class="muted">중복 이름 방지를 위해 현재 입실 중인 동일 이름이 있으면 신규 입실이 제한됩니다.</div>
+      <table id="tblCurrent">
+        <thead><tr><th>학번</th><th>이름</th><th>입실시간</th><th>상태</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <h2>오늘 기록</h2>
+      <table id="tblToday">
+        <thead><tr><th>학번</th><th>이름</th><th>시간</th><th>상태</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <h2>검색 결과</h2>
+      <table id="tblSearch">
+        <thead><tr><th>학번</th><th>이름</th><th>시간</th><th>상태</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => document.querySelectorAll(s);
+
+    function fillTable(tbody, rows) {
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td>${r.studentId}</td>
+          <td>${r.name}</td>
+          <td>${r.time}</td>
+          <td>${r.status}</td>
+        </tr>
+      `).join('') || `<tr><td colspan="4" class="muted">데이터 없음</td></tr>`;
+    }
+
+    async function loadCurrent() {
+      const resp = await fetch('/api/current');
+      const data = await resp.json();
+      if (data.ok) fillTable($('#tblCurrent tbody'), data.data);
+    }
+    async function loadToday() {
+      const resp = await fetch('/api/today');
+      const data = await resp.json();
+      if (data.ok) fillTable($('#tblToday tbody'), data.data);
+    }
+    async function doSearch() {
+      const q = $('#q').value.trim();
+      if (!q) { $('#tblSearch tbody').innerHTML = `<tr><td colspan="4" class="muted">검색어를 입력하세요</td></tr>`; return; }
+      const resp = await fetch('/api/search?q=' + encodeURIComponent(q));
+      const data = await resp.json();
+      if (data.ok) fillTable($('#tblSearch tbody'), data.data);
+    }
+
+    $('#btnSearch').addEventListener('click', doSearch);
+    $('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+    $('#btnReload').addEventListener('click', () => { loadCurrent(); loadToday(); });
+
+    // 초기 로드
+    loadCurrent(); loadToday();
+  </script>
+</body>
+</html>
